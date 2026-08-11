@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <title>Labkit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --kertas: #EDF1F2;
+      --permukaan: #FFFFFF;
+      --tinta: #17242B;
+      --redup: #63767F;
+      --garis: #CBD7DC;
+      --petrol: #1F4E5F;
+      --magenta: #B02A6B;
+      --magenta-pias: #FBEEF4;
+      --magenta-terang: #FF8FC0;
+
+      --sela: 1.25rem;
+      --lengkung: 16px;
+      --lengkung-kecil: 10px;
+    }
+
+    body {
+      background: var(--kertas);
+      color: var(--tinta);
+      font-family: "Public Sans", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      max-width: 660px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 5rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .kepala { margin-bottom: 1.75rem; }
+
+    .kepala h1 {
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-weight: 700;
+      font-size: clamp(2rem, 6vw, 2.75rem);
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin: 0;
+    }
+
+    .kepala p {
+      color: var(--redup);
+      font-size: 14px;
+      margin: 0.5rem 0 0;
+      max-width: 46ch;
+    }
+
+    /* ---- tab ---- */
+    .tabbar {
+      display: flex;
+      gap: 0.25rem;
+      border-bottom: 1px solid var(--garis);
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+    }
+    .tabbtn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--redup);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 0.7rem 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color .15s, border-color .15s;
+    }
+    .tabbtn:hover { color: var(--tinta); }
+    .tabbtn.aktif { color: var(--petrol); border-bottom-color: var(--petrol); }
+    .tabbtn:focus-visible { outline: 2px solid var(--magenta); outline-offset: -2px; }
+
+    /* ---- panel ---- */
+    .panel { display: none; }
+
+    /* ---- isian ---- */
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 1.1rem 0 0.35rem;
+    }
+    .kartu > label:first-child { margin-top: 0; }
+
+    .catatan {
+      font-weight: 400;
+      color: var(--redup);
+      font-size: 12.5px;
+    }
+
+    textarea, input[type="text"], input:not([type]) {
+      width: 100%;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: var(--tinta);
+      background: #FAFCFC;
+      border: 1px solid var(--garis);
+      border-radius: var(--lengkung);
+      padding: 0.6rem 0.7rem;
+    }
+    textarea { resize: vertical; }
+    textarea:focus, input:focus {
+      outline: 2px solid var(--petrol);
+      outline-offset: -1px;
+      background: var(--permukaan);
+    }
+
+    input[type="file"] {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--redup);
+      width: 100%;
+    }
+    input[type="file"]::file-selector-button {
+      font-family: inherit;
+      font-size: 13px;
+      background: var(--kertas);
+      color: var(--petrol);
+      border: 1px solid var(--garis);
+      border-radius: var(--lengkung);
+      padding: 0.45rem 0.8rem;
+      margin-right: 0.7rem;
+      cursor: pointer;
+    }
+
+    .baris2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+    @media (max-width: 520px) { .baris2 { grid-template-columns: 1fr; } }
+
+    /* ---- tombol ---- */
+    button.aksi {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: var(--petrol);
+      color: #fff;
+      border: 1px solid var(--petrol);
+      border-radius: var(--lengkung);
+      padding: 0.6rem 1.1rem;
+      margin-top: 1.1rem;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    button.aksi:hover { opacity: .88; }
+    button.aksi:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
+    button.aksi.sunyi { background: transparent; color: var(--petrol); }
+
+    /* ---- hasil ---- */
+
+    .panel.on { display: flex; flex-direction: column; gap: 1.1rem; }
+
+    .kartu {
+      background: var(--permukaan);
+      border-radius: var(--lengkung);
+      padding: 1.25rem;
+    }
+    .kartu > label:first-child { margin-top: 0; }
+
+    .kartu-hasil {
+      background: var(--petrol);
+      color: var(--permukaan);
+      border-radius: var(--lengkung);
+      padding: 1.5rem;
+    }
+    .kartu-hasil .tajuk {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.65);
+      margin-bottom: .5rem;
+    }
+    .kartu-hasil .nilai {
+      font-family: "JetBrains Mono", monospace;
+      font-size: clamp(2rem, 8vw, 2.6rem);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .kartu-hasil .ralat {
+      color: var(--magenta-terang);
+      background: none;
+      padding: 0;
+      font-size: .62em;
+    }
+    .kartu-hasil .rinci {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: rgba(255,255,255,.55);
+      margin-top: .4rem;
+    }
+    .kartu-hasil .legenda {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      color: rgba(255,255,255,.55);
+      text-align: center;
+    }
+    .kartu-hasil svg.pita { border: none; background: none; margin: .6rem 0 0; }
+
+    .diagnosa {
+      background: var(--permukaan);
+      border-left: 4px solid var(--petrol);
+      border-radius: 0 var(--lengkung-kecil) var(--lengkung-kecil) 0;
+      padding: .9rem 1rem;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .diagnosa:empty { display: none; }
+    .diagnosa.curiga { border-left-color: var(--magenta); background: var(--magenta-pias); }
+
+    .galat { color: var(--magenta-terang); font-size: 13.5px; }
+
+    textarea, input:not([type="file"]) { border-radius: var(--lengkung-kecil); }
+    button.aksi { border-radius: var(--lengkung-kecil); width: 100%; padding: .85rem 1.1rem; }
+    button.aksi.sunyi { border-color: var(--garis); }
+
+
+    .kartu-hasil svg {
+      width: 100%; height: auto;
+      background: rgba(255,255,255,.06);
+      border: none;
+      border-radius: var(--lengkung-kecil);
+      margin-top: 1rem;
+    }
+    
+    .kartu-hasil .diagnosa { color: var(--tinta); margin-top: 1rem; }
+    button.aksi.sunyi.terang { color: #fff; border-color: rgba(255,255,255,.4); }
+
+    .legenda {
+      font-size: 11.5px;
+      color: var(--redup);
+      font-family: "JetBrains Mono", monospace;
+      margin-top: 0.2rem;
+    }
+
+    .diagnosa.baik { border-left-color: var(--petrol); }
+    .diagnosa.perhatikan { border-left-color: #B8860B; }
+    
+
+   
+  </style>
+</head>
+<body>
+
+  <header class="kepala">
+    <h1>Labkit</h1>
+    <p>Ubah hasil pengukuran menjadi nilai yang siap ditulis di laporan — lengkap dengan ralatnya.</p>
+  </header>
+
+  <div class="tabbar">
+    <button class="tabbtn aktif" data-panel="p1">Pengukuran berulang</button>
+    <button class="tabbtn"       data-panel="p2">Hitung rumus</button>
+    <button class="tabbtn"       data-panel="p3">Regresi linier</button>
+  </div>
+
+
+  <section class="panel on" id="p1">
+    <div class="kartu">
+      <label for="berkas1">Muat dari berkas CSV</label>
+      <input type="file" id="berkas1" accept=".csv,.txt">
+
+      <label for="kolom1">Kolom yang diolah <span class="catatan">— bila berkas punya lebih dari satu kolom</span></label>
+      <input id="kolom1" value="1">
+
+      <label for="data1">Data pengukuran berulang</label>
+      <textarea id="data1" rows="6">2,31
+2,28
+2,35
+2,30
+2,33
+2,29</textarea>
+
+      <button class="aksi" id="btn1">Hitung</button>
+      <button class="aksi sunyi" id="salin1">Salin hasil</button>
+    </div>
+
+    <div class="kartu-hasil" id="hasil1">—</div>
+  </section>
+
+  <section class="panel" id="p2">
+    <div class="kartu">
+      <label for="rumus2">Rumus</label>
+      <input id="rumus2" value="4*pi^2*L/T^2">
+
+      <label for="var2">Nilai variabel <span class="catatan">— satu per baris, bentuk nama = nilai</span></label>
+      <textarea id="var2" rows="3">L = 0,980
+T = 1,987</textarea>
+
+      <button class="aksi" id="btn2">Hitung</button>
+      <button class="aksi sunyi" id="salin2">Salin hasil</button>
+    </div>
+
+    <div class="kartu-hasil" id="hasil2">—</div>
+  </section>
+
+  <section class="panel" id="p3">
+    <div class="kartu">
+      <label for="berkas3">Muat dari berkas CSV</label>
+      <input type="file" id="berkas3" accept=".csv,.txt">
+
+      <label for="data3">Data x dan y <span class="catatan">— satu pasang per baris</span></label>
+      <textarea id="data3" rows="7">0,20  0,90
+0,40  1,27
+0,60  1,55
+0,80  1,79
+1,00  2,01
+1,20  2,19</textarea>
+
+      <div class="baris2">
+        <div>
+          <label for="labelx3">Nama sumbu x</label>
+          <input id="labelx3" value="L (m)">
+        </div>
+        <div>
+          <label for="labely3">Nama sumbu y</label>
+          <input id="labely3" value="T (s)">
+        </div>
+      </div>
+
+      <button class="aksi" id="btn3">Hitung</button>
+    </div>
+
+    <div class="kartu-hasil" id="hasil3">
+      <div id="ringkas3">—</div>
+      <svg id="grafik3" viewBox="0 0 520 340"></svg>
+      <button class="aksi sunyi terang" id="btnpng">Unduh grafik PNG</button>
+    </div>
+  </section>
+  
+  <script>
+    const PRIORITAS = { "+": 1, "-": 1, "*": 2, "/": 2, "^": 3 };
+    const KANAN = { "^": true };
+    const KONSTANTA = { pi: Math.PI, e: Math.E };
+
+    document.querySelectorAll(".tabbtn").forEach(function (tombol) {
+      tombol.addEventListener("click", function () {
+        document.querySelectorAll(".tabbtn").forEach(b => b.classList.remove("aktif"));
+        tombol.classList.add("aktif");
+
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("on"));
+        document.getElementById(tombol.dataset.panel).classList.add("on");
+      });
+    });
+
+    /* ---------- fungsi bersama ---------- */
+    function bacaAngka(teks) {
+      return teks
+        .split(/[\s;]+/)
+        .map(t => t.replace(",", "."))
+        .filter(t => t.length > 0)
+        .map(Number);
+    }
+
+    function csvKeTeks(isi, minKolom, ambilKolom) {
+      const batas = minKolom || 1;
+      return isi
+        .replace(/\r/g, "")
+        .split("\n")
+        .map(b => b.split(/[;,\t]/).join("  "))
+        .filter(b => {
+          const angka = b.split(/\s+/)
+            .filter(t => t !== "" && isFinite(Number(t.replace(",", "."))));
+          return angka.length >= batas;
+        })
+        .map(b => {
+          if (!ambilKolom) return b;
+          const potong = b.trim().split(/\s+/);
+          return potong[ambilKolom - 1] || "";
+        })
+        .filter(b => b !== "")
+        .join("\n");
+    }
+
+   
+    /* ---------- fungsi panel 1 ---------- */
+    function olah(d) {
+      const n = d.length;
+      const mean = d.reduce((a, b) => a + b, 0) / n;
+      const s = Math.sqrt(d.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+      const sem = s / Math.sqrt(n);
+      return { n, mean, s, sem };
+    }
+
+    function bulatkanRalat(u) {
+      const orde = Math.floor(Math.log10(Math.abs(u)));
+      const depan = Math.floor(Math.abs(u) / 10 ** orde);
+      const ap = (depan === 1) ? 2 : 1;
+      const desimal = -(orde - (ap - 1));
+      const f = 10 ** desimal;
+      return { u: Math.round(u * f) / f, desimal: desimal };
+    }
+
+    function pitaRalat(d, mean, u) {
+      const W = 520, H = 88;
+      const kiri = 24, kanan = W - 24, dasar = 50;
+
+      let a = Math.min(Math.min(...d), mean - u);
+      let b = Math.max(Math.max(...d), mean + u);
+      const sisip = (b - a) * 0.12 || Math.abs(mean) * 0.02 || 1;
+      a -= sisip; b += sisip;
+
+      const sx = v => kiri + (v - a) / (b - a) * (kanan - kiri);
+      const ap = Math.max(0, -Math.floor(Math.log10(b - a)) + 1);
+
+      let g = "";
+
+      g += `<rect x="${sx(mean - u)}" y="${dasar - 19}"
+                  width="${sx(mean + u) - sx(mean - u)}" height="38"
+                  fill="rgba(255,143,192,.22)" rx="2"/>`;
+
+      for (const v of [mean - u, mean + u]) {
+        g += `<line x1="${sx(v)}" y1="${dasar - 19}" x2="${sx(v)}" y2="${dasar + 19}"
+                    stroke="#FF8FC0" stroke-width="1.5"/>`;
+      }
+
+      g += `<line x1="${kiri}" y1="${dasar}" x2="${kanan}" y2="${dasar}"
+                  stroke="rgba(255,255,255,.3)"/>`;
+
+      g += `<line x1="${sx(mean)}" y1="${dasar - 24}" x2="${sx(mean)}" y2="${dasar + 24}"
+                  stroke="#FFFFFF" stroke-width="2"/>`;
+
+      for (const v of d) {
+        g += `<circle cx="${sx(v)}" cy="${dasar}" r="3.5"
+                      fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.4"/>`;
+      }
+
+      g += `<text x="${kiri}" y="${dasar + 34}" font-size="10" text-anchor="start"
+                  fill="rgba(255,255,255,.5)">${a.toFixed(ap)}</text>`;
+      g += `<text x="${kanan}" y="${dasar + 34}" font-size="10" text-anchor="end"
+                  fill="rgba(255,255,255,.5)">${b.toFixed(ap)}</text>`;
+
+      return `<svg class="pita" viewBox="0 0 ${W} ${H}"
+                   role="img" aria-label="Sebaran data dan rentang ralat">${g}</svg>`;
+    }
+
+    function erfc(x) {
+      const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+      const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 +
+        t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 +
+        t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+      return x >= 0 ? r : 2 - r;
+    }
+
+    function diagnosa(d, r, u) {
+      const n = d.length;
+
+      let jauh = null, zMaks = 0;
+      if (r.s > 0) {
+        for (const v of d) {
+          const z = Math.abs(v - r.mean) / r.s;
+          if (z > zMaks) { zMaks = z; jauh = v; }
+        }
+      }
+      const harapan = n * erfc(zMaks / Math.SQRT2);
+      const pencilan = (n >= 4 && harapan < 0.5) ? jauh : null;
+
+      const rel = Math.abs(r.mean) > 0 ? u / Math.abs(r.mean) * 100 : Infinity;
+
+      if (pencilan !== null) {
+        return { nada: "curiga",
+          teks: "Nilai " + pencilan + " menyimpang jauh dari yang lain. " +
+                 "Periksa catatan Anda sebelum memutuskan " +
+                "membuang atau mempertahankannya." };
+      }
+      if (n < 5) {
+        return { nada: "perhatikan",
+          teks: "Baru " + n + " kali pengukuran. Ralat rata-rata mengecil sebanding √n, " +
+                "jadi menambah beberapa pengukuran lagi akan menajamkan hasilnya." };
+      }
+      if (rel > 5) {
+        return { nada: "perhatikan",
+          teks: "Ralat relatif " + rel.toFixed(1) + " % tergolong besar. Sebarannya lebar — " +
+                "periksa apakah cara pengukurannya konsisten." };
+      }
+      return { nada: "baik",
+        teks: "Sebaran wajar, tidak ada data yang menyimpang jauh. Ralat relatif " +
+              rel.toFixed(2) + " %." };
+    }
+
+     /* ---------- fungsi panel 2 ---------- */
+    function pecah(teks) {
+      const s = teks.replace(/,/g, ".");
+      const hasil = [];
+      let i = 0;
+
+      while (i < s.length) {
+        const c = s[i];
+
+        if (/\s/.test(c)) { i++; continue; }
+
+        if (/[0-9.]/.test(c)) {
+          const m = /^[0-9]*\.?[0-9]+/.exec(s.slice(i));
+          hasil.push({ jenis: "angka", nilai: parseFloat(m[0]) });
+          i += m[0].length;
+          continue;
+        }
+
+        if (/[A-Za-z]/.test(c)) {
+          const m = /^[A-Za-z][A-Za-z0-9]*/.exec(s.slice(i));
+          hasil.push({ jenis: "nama", nilai: m[0] });
+          i += m[0].length;
+          continue;
+        }
+
+        if ("+-*/^()".includes(c)) {
+          hasil.push({ jenis: "op", nilai: c });
+          i++;
+          continue;
+        }
+
+        throw new Error("Karakter tidak dikenal: " + c);
+      }
+      return hasil;
+    }
+
+    function keRPN(token) {
+      const keluar = [], parkir = [];
+
+      for (const t of token) {
+        if (t.jenis !== "op") { keluar.push(t); continue; }
+
+        if (t.nilai === "(") { parkir.push(t); continue; }
+
+        if (t.nilai === ")") {
+          while (parkir.length && parkir[parkir.length - 1].nilai !== "(")
+            keluar.push(parkir.pop());
+          if (!parkir.length) throw new Error("Kurung tutup tidak berpasangan.");
+          parkir.pop();
+          continue;
+        }
+
+        while (parkir.length) {
+          const atas = parkir[parkir.length - 1];
+          const lebihTinggi = atas.nilai !== "(" &&
+            (PRIORITAS[atas.nilai] > PRIORITAS[t.nilai] ||
+             (PRIORITAS[atas.nilai] === PRIORITAS[t.nilai] && !KANAN[t.nilai]));
+          if (lebihTinggi) keluar.push(parkir.pop());
+          else break;
+        }
+        parkir.push(t);
+        }
+
+        while (parkir.length) {
+            const atas = parkir.pop();
+            if (atas.nilai === "(") throw new Error("Kurung buka tidak berpasangan.");
+            keluar.push(atas);
+        }
+        return keluar;  
+    }   
+
+    function hitungRPN(rpn, nilai) {
+        const tumpuk = [];
+
+        for (const t of rpn) {
+            if (t.jenis === "angka") { tumpuk.push(t.nilai); continue; }
+
+            if (t.jenis === "nama") {
+                if (t.nilai in nilai) tumpuk.push(nilai[t.nilai]);
+                 else if (t.nilai in KONSTANTA) tumpuk.push(KONSTANTA[t.nilai]);
+                 else throw new Error("Variabel belum diisi: " + t.nilai);
+                 continue;
+            }
+
+            const b = tumpuk.pop(), a = tumpuk.pop();
+            tumpuk.push(
+                t.nilai === "+" ? a + b : t.nilai === "-" ? a - b :
+                t.nilai === "*" ? a * b : t.nilai === "/" ? a / b : a ** b
+            );
+        }
+        return tumpuk[0];
+    }
+
+    function bacaVariabel(teks) {
+      const nilai = {};
+      for (const baris of teks.split(/\n+/)) {
+        if (baris.trim() === "") continue;
+
+        const bagian = baris.split("=");
+        if (bagian.length !== 2) throw new Error("Baris tidak dikenali: " + baris);
+
+        const nama = bagian[0].trim();
+        const angka = Number(bagian[1].trim().replace(",", "."));
+        if (!isFinite(angka)) throw new Error("Nilai " + nama + " tidak terbaca.");
+
+        nilai[nama] = angka;
+      }
+      return nilai;
+    }
+
+
+    /* ---------- fungsi panel 3 ---------- */
+    function regresi(X, Y) {
+      const n = X.length;
+      let Sx = 0, Sy = 0, Sxx = 0, Sxy = 0;
+      for (let i = 0; i < n; i++) {
+        Sx += X[i]; Sy += Y[i];
+        Sxx += X[i] * X[i]; Sxy += X[i] * Y[i];
+      }
+      const D = n * Sxx - Sx * Sx;
+      const m = (n * Sxy - Sx * Sy) / D;
+      const c = (Sxx * Sy - Sx * Sxy) / D;
+
+      let ss = 0;
+      for (let i = 0; i < n; i++) ss += (Y[i] - (m * X[i] + c)) ** 2;
+      const s = Math.sqrt(ss / (n - 2));
+
+      return { m, c, dm: s * Math.sqrt(n / D), dc: s * Math.sqrt(Sxx / D) };
+    }
+    
+    let terakhir3 = null;
+
+    function gambar(X, Y, r, labelX, labelY, terang) {
+      const P = terang
+        ? { kisi: "#E4E9ED", sumbu: "#16202B", garis: "#B02A6B",
+            titik: "#16202B", isiTitik: "#FFFFFF", teks: "#17242B" }
+        : { kisi: "rgba(255,255,255,.12)", sumbu: "rgba(255,255,255,.45)", garis: "#FF8FC0",
+            titik: "rgba(255,255,255,.9)", isiTitik: "none", teks: "rgba(255,255,255,.6)" };
+
+      const L = 60, T = 20, lebar = 430, tinggi = 260;
+
+      let x0 = Math.min(...X), x1 = Math.max(...X);
+      let y0 = Math.min(...Y), y1 = Math.max(...Y);
+      const px = (x1 - x0) * 0.08, py = (y1 - y0) * 0.12;
+      x0 -= px; x1 += px; y0 -= py; y1 += py;
+
+      const sx = v => L + (v - x0) / (x1 - x0) * lebar;
+      const sy = v => T + tinggi - (v - y0) / (y1 - y0) * tinggi;
+
+      let g = "";
+
+      for (let i = 0; i <= 4; i++) {
+        const xv = x0 + (x1 - x0) * i / 4;
+        const yv = y0 + (y1 - y0) * i / 4;
+        g += `<line x1="${sx(xv)}" y1="${T}" x2="${sx(xv)}" y2="${T + tinggi}"
+                    stroke="${P.kisi}"/>`;
+        g += `<line x1="${L}" y1="${sy(yv)}" x2="${L + lebar}" y2="${sy(yv)}"
+                    stroke="${P.kisi}"/>`;
+        g += `<text x="${sx(xv)}" y="${T + tinggi + 18}" font-size="11" text-anchor="middle"
+                    fill="${P.teks}">${xv.toFixed(2)}</text>`;
+        g += `<text x="${L - 8}" y="${sy(yv) + 4}" font-size="11" text-anchor="end"
+                    fill="${P.teks}">${yv.toFixed(2)}</text>`;
+      }
+
+      g += `<line x1="${L}" y1="${T + tinggi}" x2="${L + lebar}" y2="${T + tinggi}"
+                  stroke="${P.sumbu}"/>`;
+      g += `<line x1="${L}" y1="${T}" x2="${L}" y2="${T + tinggi}"
+                  stroke="${P.sumbu}"/>`;
+
+      g += `<line x1="${sx(x0)}" y1="${sy(r.m * x0 + r.c)}"
+                  x2="${sx(x1)}" y2="${sy(r.m * x1 + r.c)}"
+                  stroke="${P.garis}" stroke-width="2"/>`;
+
+      for (let i = 0; i < X.length; i++) {
+        g += `<circle cx="${sx(X[i])}" cy="${sy(Y[i])}" r="4"
+                      fill="${P.isiTitik}" stroke="${P.titik}" stroke-width="1.5"/>`;
+      }
+
+      g += `<text x="${L + lebar / 2}" y="${T + tinggi + 42}"
+                  font-size="13" text-anchor="middle" fill="${P.teks}">${labelX}</text>`;
+      g += `<text transform="translate(16, ${T + tinggi / 2}) rotate(-90)"
+                  font-size="13" text-anchor="middle" fill="${P.teks}">${labelY}</text>`;
+
+      return g;
+    }
+    
+    /* ---------- panel 1 ---------- */
+    function hitung1() {
+      const kotak = document.getElementById("hasil1");
+      try {
+        const d = bacaAngka(document.getElementById("data1").value);
+        if (d.some(isNaN)) throw new Error("Ada nilai yang tidak terbaca sebagai angka.");
+        if (d.length < 2) throw new Error("Butuh minimal dua data.");
+
+        const r = olah(d);
+        const b = bulatkanRalat(r.sem);
+        const dg = diagnosa(d, r, b.u);
+
+        kotak.innerHTML =
+          `<div class="tajuk">Periode rata-rata</div>
+           <div class="nilai">${r.mean.toFixed(b.desimal)}
+             <span class="ralat">± ${b.u.toFixed(b.desimal)}</span></div>
+           ${pitaRalat(d, r.mean, b.u)}
+           <div class="legenda">titik = data mentah</div>
+           <div class="legenda">pita = rentang ± ralat</div>
+           <div class="rinci">dari ${r.n} kali pengukuran ·
+             ralat relatif ${(b.u / r.mean * 100).toFixed(2)} %</div>
+           <div class="diagnosa ${dg.nada}">${dg.teks}</div>`;
+      } catch (e) {
+        kotak.innerHTML = `<div class="galat">${e.message}</div>`;
+      }
+    }
+    document.getElementById("btn1").addEventListener("click", hitung1);
+    /* ---------- panel 2 ---------- */
+    function hitung2() {
+      const kotak = document.getElementById("hasil2");
+      try {
+        const token = pecah(document.getElementById("rumus2").value);
+        const rpn = keRPN(token);
+        const nilai = bacaVariabel(document.getElementById("var2").value);
+        const hasil = hitungRPN(rpn, nilai);
+
+        console.log("RPN:", rpn.map(t => t.nilai).join(" "));
+
+        kotak.innerHTML =
+          `<div class="nilai">${hasil.toFixed(4)}</div>
+           <div class="rinci">${document.getElementById("rumus2").value}</div>`;
+      } catch (e) {
+        kotak.innerHTML = `<div class="galat">${e.message}</div>`;
+      }
+    }
+    document.getElementById("btn2").addEventListener("click", hitung2);
+
+    /* ---------- panel 3 ---------- */
+    function hitung3() {
+      const ringkas = document.getElementById("ringkas3");
+      try {
+        const baris = document.getElementById("data3").value
+                        .split(/\n+/).map(b => b.trim()).filter(b => b.length > 0);
+
+        const X = [], Y = [];
+        for (let i = 0; i < baris.length; i++) {
+          const a = bacaAngka(baris[i]);
+          if (a.length < 2 || !isFinite(a[0]) || !isFinite(a[1]))
+            throw new Error("Baris " + (i + 1) + " tidak berisi sepasang angka.");
+          X.push(a[0]);
+          Y.push(a[1]);
+        }
+        if (X.length < 3) throw new Error("Butuh minimal tiga titik data.");
+
+        const r = regresi(X, Y);
+
+        ringkas.innerHTML =
+          `<div class="tajuk">Gradien garis</div>
+           <div class="nilai">${r.m.toFixed(4)}
+             <span class="ralat">± ${r.dm.toFixed(4)}</span></div>
+           <div class="rinci">intersep ${r.c.toFixed(4)} ± ${r.dc.toFixed(4)}</div>`;
+
+        terakhir3 = { X: X, Y: Y, r: r,
+                      lx: document.getElementById("labelx3").value,
+                      ly: document.getElementById("labely3").value };
+
+        document.getElementById("grafik3").innerHTML =
+          gambar(X, Y, r, terakhir3.lx, terakhir3.ly, false);
+      } catch (e) {
+        ringkas.innerHTML = `<div class="galat">${e.message}</div>`;
+        document.getElementById("grafik3").innerHTML = "";
+        terakhir3 = null;
+      }
+    }
+    document.getElementById("btn3").addEventListener("click", hitung3);
+
+    /* ---------- pemasang muat-CSV, dipakai beberapa panel ---------- */
+
+    function pasangMuatCSV(idBerkas, idData, idHasil, fungsiHitung, minKolom, idKolom) {
+      let isiTerakhir = null;
+
+      function proses() {
+        if (isiTerakhir === null) return;
+        const kolom = idKolom
+          ? (Number(document.getElementById(idKolom).value) || 1)
+          : null;
+        document.getElementById(idData).value = csvKeTeks(isiTerakhir, minKolom, kolom);
+        fungsiHitung();
+      }
+
+      document.getElementById(idBerkas).addEventListener("change", function (ev) {
+        const berkas = ev.target.files[0];
+        if (!berkas) return;
+
+        const pembaca = new FileReader();
+
+        pembaca.onload = function () {
+          isiTerakhir = pembaca.result;
+          proses();
+        };
+
+        pembaca.onerror = function () {
+          document.getElementById(idHasil).textContent = "Berkas gagal dibaca.";
+        };
+
+        pembaca.readAsText(berkas);
+      });
+
+      if (idKolom) {
+        document.getElementById(idKolom).addEventListener("input", proses);
+      }
+    }
+
+    pasangMuatCSV("berkas1", "data1", "hasil1", hitung1, 1, "kolom1");
+    pasangMuatCSV("berkas3", "data3", "hasil3", hitung3, 2, null);
+
+    /* ---------- salin hasil ---------- */
+    function pasangSalin(idTombol, idSumber) {
+      document.getElementById(idTombol).addEventListener("click", function () {
+        const teks = document.getElementById(idSumber).innerText.trim();
+        const tombol = document.getElementById(idTombol);
+
+        navigator.clipboard.writeText(teks).then(
+          function () {
+            const semula = tombol.textContent;
+            tombol.textContent = "Tersalin";
+            setTimeout(() => tombol.textContent = semula, 1400);
+          },
+          function () {
+            tombol.textContent = "Gagal menyalin";
+          }
+        );
+      });
+    }
+    pasangSalin("salin1", "hasil1");
+    pasangSalin("salin2", "hasil2");
+
+    /* ---------- unduh PNG ---------- */
+    document.getElementById("btnpng").addEventListener("click", function () {
+      if (!terakhir3) return;
+
+      const W = 520, H = 340, skala = 2;
+      const isiSVG = gambar(terakhir3.X, terakhir3.Y, terakhir3.r,
+                            terakhir3.lx, terakhir3.ly, true);
+
+      const teks =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"
+              viewBox="0 0 ${W} ${H}" font-family="monospace">${isiSVG}</svg>`;
+
+      const gambarSVG = new Image();
+
+      gambarSVG.onload = function () {
+        const kanvas = document.createElement("canvas");
+        kanvas.width = W * skala;
+        kanvas.height = H * skala;
+
+        const ctx = kanvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, kanvas.width, kanvas.height);
+        ctx.drawImage(gambarSVG, 0, 0, kanvas.width, kanvas.height);
+
+        const tautan = document.createElement("a");
+        tautan.download = "grafik.png";
+        tautan.href = kanvas.toDataURL("image/png");
+        tautan.click();
+      };
+
+      gambarSVG.onerror = function () {
+        document.getElementById("ringkas3").innerHTML =
+          `<div class="galat">Grafik gagal diubah menjadi gambar.</div>`;
+      };
+
+      gambarSVG.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(teks);
+    });
+
+    /* ---------- jalankan sekali saat halaman dibuka ---------- */
+    hitung1();
+    hitung2();
+    hitung3();
+  </script>
+</body>
+</html>
